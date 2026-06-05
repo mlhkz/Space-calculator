@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astro VR: Space Weight & Age Calculator</title>
+    <style>
+        :root {
+            --space-bg: #0b0f19;
+            --card-bg: #1e293b;
+            --neon-blue: #38bdf8;
+            --neon-purple: #a855f7;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--space-bg);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            /* Kesan bintang di latar belakang menggunakan css gradient ringkas */
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                              radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px);
+            background-size: 550px 550px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background-color: #0f172a;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #0f172a;
+            border-left: 4px solid var(--neon-purple);
+            display: none; /* Sembunyi sebelum kira */
+        }
+
+        .result-box.show {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .result-item {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .result-item span {
+            font-weight: bold;
+            color: var(--neon-blue);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 Astro VR: Space Calc</h1>
+    
+    <div class="input-group">
+        <label for="weight">Berat Anda di Bumi (kg):</label>
+        <input type="number" id="weight" placeholder="Contoh: 65" min="1">
+    </div>
+
+    <div class="input-group">
+        <label for="age">Umur Anda di Bumi (Tahun):</label>
+        <input type="number" id="age" placeholder="Contoh: 22" min="1">
+    </div>
+
+    <div class="input-group">
+        <label for="planet">Pilih Planet Destinasi:</label>
+        <select id="planet">
+            <option value="bulan">Bulan (Satelit Bumi)</option>
+            <option value="marikh">Marikh (Mars)</option>
+            <option value="musytari">Musytari (Jupiter)</option>
+            <option value="zuhrah">Zuhrah (Venus)</option>
+            <option value="zuhal">Zuhal (Saturn)</option>
+        </select>
+    </div>
+
+    <button onclick="calculateSpaceMetrics()">Kira Metrik Angkasa</button>
+
+    <div class="result-box" id="resultBox">
+        <div class="result-item">Di planet/objek pilihan anda:</div>
+        <div class="result-item">Berat anda menjadi: <span id="resWeight">0</span> kg</div>
+        <div class="result-item">Umur anda menjadi: <span id="resAge">0</span> tahun</div>
+    </div>
+</div>
+
+<script>
+    // Data graviti dan orbit relatif kepada Bumi
+    const planetData = {
+        bulan: { gravity: 0.166, orbit: 1.0 }, // Umur kekal sama di Bulan
+        marikh: { gravity: 0.377, orbit: 1.88 },
+        musytari: { gravity: 2.36, orbit: 11.86 },
+        zuhrah: { gravity: 0.904, orbit: 0.62 },
+        zuhal: { gravity: 1.06, orbit: 29.45 }
+    };
+
+    function calculateSpaceMetrics() {
+        const weightInput = document.getElementById('weight').value;
+        const ageInput = document.getElementById('age').value;
+        const selectedPlanet = document.getElementById('planet').value;
+        
+        // Validasi input ringkas
+        if (!weightInput || !ageInput || weightInput <= 0 || ageInput <= 0) {
+            alert("Sila masukkan nilai berat dan umur yang sah.");
+            return;
+        }
+
+        const data = planetData[selectedPlanet];
+        
+        // Logik Matematik
+        const calculatedWeight = (weightInput * data.gravity).toFixed(2);
+        const calculatedAge = (ageInput / data.orbit).toFixed(2);
+
+        // Papar keputusan pada UI
+        document.getElementById('resWeight').innerText = calculatedWeight;
+        document.getElementById('resAge').innerText = calculatedAge;
+
+        // Tunjukkan kotak keputusan dengan animasi
+        const resultBox = document.getElementById('resultBox');
+        resultBox.classList.remove('show');
+        void resultBox.offsetWidth; // Trik untuk reset animasi CSS
+        resultBox.classList.add('show');
+    }
+</script>
+
+</body>
+</html>
